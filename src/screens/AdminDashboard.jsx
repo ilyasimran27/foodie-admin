@@ -1,28 +1,29 @@
 // src/screens/AdminDashboard.js
-import React, { useState, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { 
-  BarChart3, 
-  Utensils, 
-  Store, 
-  Users, 
-  DollarSign, 
+import React, { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  BarChart3,
+  Utensils,
+  Store,
+  Users,
+  DollarSign,
   Package,
   TrendingUp,
   ChefHat,
   LogOut,
   Menu,
-  X
-} from 'lucide-react';
-import { useAdminAuth } from '../contexts/AdminAuthContext';
-import FoodsManagement from '../components/FoodsManagement/FoodsManagement';
-import RestaurantsManagement from '../components/RestaurantsManagement/RestaurantsManagement';
-import Analytics from '../components/Analytics';
-import OrdersManagement from '../components/OrdersManagement';
+  X,
+} from "lucide-react";
+import { useAdminAuth } from "../contexts/AdminAuthContext";
+import FoodsManagement from "../components/FoodsManagement/FoodsManagement";
+import RestaurantsManagement from "../components/RestaurantsManagement/RestaurantsManagement";
+import Analytics from "../components/Analytics";
+import OrdersManagement from "../components/OrdersManagement";
+import logo from "../assets/logo.png";
 
 const AdminDashboard = () => {
   const { admin, signOut } = useAdminAuth();
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [stats, setStats] = useState({
     totalOrders: 0,
@@ -36,10 +37,9 @@ const AdminDashboard = () => {
   }, []);
 
   const fetchDashboardStats = async () => {
-    // Mock stats - in real app, fetch from API
     setStats({
       totalOrders: 1247,
-      totalRevenue: 45289.50,
+      totalRevenue: 45289.5,
       totalFoods: 72,
       totalRestaurants: 8,
     });
@@ -56,8 +56,13 @@ const AdminDashboard = () => {
           <p className="text-sm font-medium text-gray-600">{label}</p>
           <p className="text-2xl font-bold text-gray-900 mt-1">{value}</p>
           {change && (
-            <p className={`text-sm ${change > 0 ? 'text-green-600' : 'text-red-600'}`}>
-              {change > 0 ? '+' : ''}{change}% from last month
+            <p
+              className={`text-sm ${
+                change > 0 ? "text-green-600" : "text-red-600"
+              }`}
+            >
+              {change > 0 ? "+" : ""}
+              {change}% from last month
             </p>
           )}
         </div>
@@ -70,18 +75,19 @@ const AdminDashboard = () => {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'dashboard':
+      case "dashboard":
         return (
           <div className="space-y-6">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
             >
-              <h1 className="text-3xl font-bold text-gray-900">Dashboard Overview</h1>
+              <h1 className="text-3xl font-bold text-gray-900">
+                Dashboard Overview
+              </h1>
               <p className="text-gray-600 mt-2">Welcome back, {admin?.email}</p>
             </motion.div>
 
-            {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               <StatCard
                 icon={Package}
@@ -109,15 +115,14 @@ const AdminDashboard = () => {
               />
             </div>
 
-            {/* Charts and Analytics */}
             <Analytics />
           </div>
         );
-      case 'foods':
+      case "foods":
         return <FoodsManagement />;
-      case 'restaurants':
+      case "restaurants":
         return <RestaurantsManagement />;
-      case 'orders':
+      case "orders":
         return <OrdersManagement />;
       default:
         return null;
@@ -126,15 +131,39 @@ const AdminDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Sidebar */}
-      <div className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-300 ease-in-out`}>
+      <div
+        className={`fixed inset-y-0 left-0 z-50 w-64 bg-white shadow-lg transform ${
+          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:translate-x-0 transition-transform duration-300 ease-in-out`}
+      >
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div className="flex items-center space-x-3">
-            <ChefHat className="w-8 h-8 text-blue-600" />
-            <div>
-              <h1 className="text-xl font-bold text-gray-900">FoodieDelight</h1>
-              <p className="text-sm text-gray-500">Admin Portal</p>
-            </div>
+            {logo ? (
+              <div className="flex items-center space-x-3">
+                <img
+                  src={logo}
+                  alt="FoodieDelight Logo"
+                  className="w-8 h-8 object-contain"
+                  onError={(e) => {
+                    e.target.style.display = "none";
+                    e.target.nextSibling.style.display = "block";
+                  }}
+                />
+                <ChefHat className="w-8 h-8 text-blue-600 hidden" />
+                <div>
+                  <h1 className="text-xl font-bold text-gray-900">Foodie</h1>
+                  <p className="text-sm text-gray-500">Admin Portal</p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center space-x-3">
+                <ChefHat className="w-8 h-8 text-blue-600" />
+                <div>
+                  <h1 className="text-xl font-bold text-gray-900">Foodie</h1>
+                  <p className="text-sm text-gray-500">Admin Portal</p>
+                </div>
+              </div>
+            )}
           </div>
           <button
             onClick={() => setSidebarOpen(false)}
@@ -146,18 +175,18 @@ const AdminDashboard = () => {
 
         <nav className="p-4 space-y-2">
           {[
-            { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
-            { id: 'foods', label: 'Food Management', icon: Utensils },
-            { id: 'restaurants', label: 'Restaurants', icon: Store },
-            { id: 'orders', label: 'Orders', icon: Package },
+            { id: "dashboard", label: "Dashboard", icon: BarChart3 },
+            { id: "foods", label: "Food Management", icon: Utensils },
+            { id: "restaurants", label: "Restaurants", icon: Store },
+            { id: "orders", label: "Orders", icon: Package },
           ].map((item) => (
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
               className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg text-left transition-colors ${
                 activeTab === item.id
-                  ? 'bg-blue-50 text-blue-700 border-r-2 border-blue-600'
-                  : 'text-gray-600 hover:bg-gray-50'
+                  ? "bg-blue-50 text-blue-700 border-r-2 border-blue-600"
+                  : "text-gray-600 hover:bg-gray-50"
               }`}
             >
               <item.icon className="w-5 h-5" />
@@ -177,9 +206,7 @@ const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Main Content */}
       <div className="lg:ml-64">
-        {/* Top Bar */}
         <header className="bg-white shadow-sm border-b border-gray-200">
           <div className="flex items-center justify-between px-6 py-4">
             <div className="flex items-center space-x-4">
@@ -190,14 +217,18 @@ const AdminDashboard = () => {
                 <Menu className="w-5 h-5" />
               </button>
               <h2 className="text-lg font-semibold text-gray-900 capitalize">
-                {activeTab.replace('_', ' ')}
+                {activeTab.replace("_", " ")}
               </h2>
             </div>
 
             <div className="flex items-center space-x-4">
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-900">{admin?.email}</p>
-                <p className="text-xs text-gray-500 capitalize">{admin?.role}</p>
+                <p className="text-sm font-medium text-gray-900">
+                  {admin?.email}
+                </p>
+                <p className="text-xs text-gray-500 capitalize">
+                  {admin?.role}
+                </p>
               </div>
               <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center">
                 <span className="text-white font-semibold text-sm">
@@ -208,13 +239,9 @@ const AdminDashboard = () => {
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="p-6">
-          {renderContent()}
-        </main>
+        <main className="p-6">{renderContent()}</main>
       </div>
 
-      {/* Overlay for mobile sidebar */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"

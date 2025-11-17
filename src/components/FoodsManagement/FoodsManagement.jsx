@@ -3,23 +3,24 @@ import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Plus,
-  Search,
   Edit,
   Trash2,
   X,
   ChevronDown,
   SlidersHorizontal,
-  Check,
   Clock,
   Utensils,
   Building,
-  Filter,
+  Upload,
+  Link,
+  Image,
 } from "lucide-react";
 import { supabase } from "../../services/supabase";
 import { useToast } from "../../contexts/ToastContext";
 import DeleteConfirmation from "../shared/DeleteConfirmation";
 import SearchBar from "./SearchBar";
 import DropDown from "./DropDown";
+import Form from "./Form";
 
 const FoodsManagement = () => {
   const [foods, setFoods] = useState([]);
@@ -39,6 +40,8 @@ const FoodsManagement = () => {
   const [selectedRestaurant, setSelectedRestaurant] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("");
   const [availabilityFilter, setAvailabilityFilter] = useState("all");
+  const [imageMode, setImageMode] = useState("url");
+  const [uploadLoading, setUploadLoading] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
@@ -280,6 +283,61 @@ const FoodsManagement = () => {
     setAvailabilityFilter("all");
   };
 
+  const handleImageUpload = async (file) => {
+    setUploadLoading(true);
+    try {
+      // Generate unique file name
+      const fileExt = file.name.split(".").pop();
+      const fileName = `${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+      const filePath = `food-images/${fileName}`;
+
+      // Upload to Supabase Storage
+      const { data, error } = await supabase.storage
+        .from("food-images") // Make sure this bucket exists in your Supabase storage
+        .upload(filePath, file);
+
+      if (error) throw error;
+
+      // Get public URL
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("food-images").getPublicUrl(filePath);
+
+      // Update form data with the new image URL
+      setFormData((prev) => ({
+        ...prev,
+        image: publicUrl,
+      }));
+
+      toast.success("Image uploaded successfully!");
+    } catch (error) {
+      console.error("Error uploading image:", error);
+      toast.error("Failed to upload image: " + error.message);
+    } finally {
+      setUploadLoading(false);
+    }
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      // Validate file type
+      const validTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
+      if (!validTypes.includes(file.type)) {
+        toast.error("Please select a valid image file (JPEG, PNG, WebP)");
+        return;
+      }
+
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Image size should be less than 5MB");
+        return;
+      }
+
+      handleImageUpload(file);
+    }
+  };
+
   const hasActiveFilters =
     searchTerm ||
     selectedRestaurant ||
@@ -504,233 +562,21 @@ const FoodsManagement = () => {
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-white rounded-xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto"
-          >
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              {editingFood ? "Edit Food Item" : "Add New Food Item"}
-            </h2>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Food Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.title}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        title: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Category *
-                  </label>
-                  <select
-                    required
-                    value={formData.category}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        category: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    <option value="">Select Category</option>
-                    {categories.map((category) => (
-                      <option key={category} value={category}>
-                        {category.charAt(0).toUpperCase() + category.slice(1)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Price ($) *
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={formData.price}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        price: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Preparation Time (minutes) *
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={formData.preparation_time}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        preparation_time: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Restaurant *
-                  </label>
-                  <select
-                    required
-                    value={formData.restaurant_id}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        restaurant_id: e.target.value,
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    <option value="">Select Restaurant</option>
-                    {restaurants.map((restaurant) => (
-                      <option key={restaurant.id} value={restaurant.id}>
-                        {restaurant.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Spice Level
-                  </label>
-                  <select
-                    value={formData.spice_level}
-                    onChange={(e) =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        spice_level: parseInt(e.target.value),
-                      }))
-                    }
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  >
-                    {[1, 2, 3, 4, 5].map((level) => (
-                      <option key={level} value={level}>
-                        {"🌶️".repeat(level)} Level {level}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Description *
-                </label>
-                <textarea
-                  required
-                  rows="3"
-                  value={formData.description}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      description: e.target.value,
-                    }))
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Image URL *
-                </label>
-                <input
-                  type="url"
-                  required
-                  value={formData.image}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, image: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                />
-              </div>
-
-              <div className="flex items-center space-x-2">
-                <input
-                  type="checkbox"
-                  id="is_available"
-                  checked={formData.is_available}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      is_available: e.target.checked,
-                    }))
-                  }
-                  className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                />
-                <label htmlFor="is_available" className="text-sm text-gray-700">
-                  Available for ordering
-                </label>
-              </div>
-
-              <div className="flex justify-end space-x-3 pt-4">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowForm(false);
-                    setEditingFood(null);
-                    setFormData({
-                      title: "",
-                      description: "",
-                      price: "",
-                      image: "",
-                      category: "",
-                      restaurant_id: "",
-                      preparation_time: "",
-                      spice_level: 1,
-                      ingredients: [],
-                      is_available: true,
-                    });
-                  }}
-                  className="px-4 py-2 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
-                >
-                  {loading
-                    ? "Saving..."
-                    : editingFood
-                    ? "Update Food"
-                    : "Add Food"}
-                </button>
-              </div>
-            </form>
-          </motion.div>
-        </div>
+        <Form
+          editingFood={editingFood}
+          categories={categories}
+          restaurants={restaurants}
+          imageMode={imageMode}
+          setImageMode={setImageMode}
+          uploadLoading={uploadLoading}
+          handleFileChange={handleFileChange}
+          loading={loading}
+          setShowForm={setShowForm}
+          setEditingFood={setEditingFood}
+          formData={formData}
+          setFormData={setFormData}
+          handleSubmit={handleSubmit}
+        />
       )}
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">

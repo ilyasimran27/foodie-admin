@@ -13,4 +13,9 @@ if (!supabaseUrl || !supabaseKey) {
   console.error("Missing Supabase environment variables in admin portal");
 }
 
-export const supabase = createClient(supabaseUrl, supabaseKey);
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    persistSession: true,
+  },
+});
+ 
